@@ -12,7 +12,6 @@ eventing-framework connects services through a typed event bus built on sns topi
 - typed domain events with per-service base classes
 - transparent oversized payload routing (inline or s3 reference)
 - error isolation - a failing handler doesn't block the rest of the batch
-- zero dependencies beyond the aws sdk
 
 eventing-framework lets your services communicate without coupling. publish what happened. subscribe to what matters.
 
@@ -54,7 +53,7 @@ class OrderProcessed extends OrderEvent<{ id: string }> {
 
 ### configuring
 
-configure only what your service needs, topic and queue for the publishing side, queue and storage for the consuming side.
+configure only what your service needs, topic and storage for the publishing side, queue and storage for the consuming side.
 
 ```typescript
 import { Application } from 'eventing-framework';
@@ -147,6 +146,10 @@ two working examples against localstack, no aws account needed. see [examples](e
 ### why sns + sqs + s3
 
 sns handles fan-out to multiple queues. sqs provides at-least-once delivery with visibility timeouts for retry. s3 stores payloads that exceed sns's 256kb message size limit, the framework routes oversized payloads transparently, consumers resolve references without knowing the difference.
+
+sns-to-sqs subscriptions must use `RawMessageDelivery: true`.
+
+the framework does not delete s3 objects after consumption. configure an s3 lifecycle policy on your reference bucket to expire objects after a retention period.
 
 ### why EventPublisher is static
 
