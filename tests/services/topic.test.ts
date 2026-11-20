@@ -48,6 +48,15 @@ describe('TopicClient', () => {
 
       assert.strictEqual(oversized, false);
     });
+
+    it('should identify messages within the size overhead as oversized', () => {
+      const client = new TopicClient(config);
+
+      const payload = 'x'.repeat(250 * 1024);
+      const oversized = client.oversized(payload);
+
+      assert.strictEqual(oversized, true);
+    });
   });
 
   describe('publish', () => {

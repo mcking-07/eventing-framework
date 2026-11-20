@@ -47,16 +47,16 @@ describe('ObjectStore', () => {
       assert.deepStrictEqual(payload, { key: 'value' });
     });
 
-    it('should throw an error if the object is not found', () => {
+    it('should throw an error if the object is not found', async () => {
       const client = new ObjectStore(config);
       const key = 'non-existent-key';
 
       stubs.s3.rejects(new Error('NoSuchKey: The specified key does not exist.'));
 
-      assert.rejects(() => client.get(key), EmptyResponseFromStore);
+      await assert.rejects(() => client.get(key), EmptyResponseFromStore);
     });
 
-    it('should throw an error if the body is empty', () => {
+    it('should throw an error if the body is empty', async () => {
       const client = new ObjectStore(config);
       const key = 'empty-key';
 
@@ -66,7 +66,7 @@ describe('ObjectStore', () => {
         }
       });
 
-      assert.rejects(() => client.get(key), EmptyResponseFromStore);
+      await assert.rejects(() => client.get(key), EmptyResponseFromStore);
     });
   });
 
