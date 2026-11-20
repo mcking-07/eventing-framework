@@ -172,11 +172,11 @@ class Application<Events extends Record<string, GenericPayloadType>> {
   public async stop(): Promise<void> {
     logger.info(`[~] stopping application [${this.name}]`);
 
+    await this.scheduler?.stop();
     EventPublisher.reset();
-    this.registered.clear();
 
+    this.registered.clear();
     this.handlers.clear();
-    this.scheduler?.stop();
   }
 }
 

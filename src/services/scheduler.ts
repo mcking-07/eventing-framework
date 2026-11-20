@@ -1,24 +1,40 @@
-import { loggerFor, safe } from '../common';
-import type { SchedulerConfig, TaskType } from '../types';
+import { concurrently, loggerFor, safe } from '../common';
+import type { ExecutionType, SchedulerConfig, TaskType } from '../types';
 
 const logger = loggerFor(import.meta.url);
 
 class TaskScheduler {
   private timer?: ReturnType<typeof setInterval>;
+  private readonly inflight: Set<ExecutionType>;
   private readonly interval: number;
-  constructor({ interval }: SchedulerConfig) {
-    logger.info(`[~] initializing task scheduler with interval [${interval}] ms`);
+  private readonly concurrency: number;
+  constructor({ interval, concurrency = 1 }: SchedulerConfig) {
+    this.inflight = new Set<ExecutionType>();
     this.interval = interval;
+    this.concurrency = concurrency > 0 ? concurrency : 1;
+    logger.info(`[~] initializing task scheduler with interval [${this.interval}] ms and concurrency [${this.concurrency}]`);
+  }
+
+  private execute(task: TaskType): void {
+    if (this.inflight.size >= this.concurrency) {
+      logger.debug(`[-] skipping execution, [${this.inflight.size}] executions in flight`);
+      return;
+    }
+
+    const pending = safe(task)().finally(() => this.inflight.delete(pending));
+    this.inflight.add(pending);
   }
 
   public schedule(name: string, task: TaskType): void {
     logger.info(`[~] scheduling task [${name}] to run every [${this.interval}] ms`);
-    this.timer = setInterval(() => void safe(task)(), this.interval);
+    this.timer = setInterval(() => this.execute(task), this.interval);
   }
 
-  public stop(): void {
+  public async stop(): Promise<void> {
     logger.info('[~] stopping any scheduled tasks');
     if (this.timer) clearInterval(this.timer);
+
+    await concurrently(this.inflight);
   }
 }
 
