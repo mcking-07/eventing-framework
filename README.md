@@ -11,7 +11,9 @@ eventing-framework connects services through a typed event bus built on sns topi
 
 - typed domain events with per-service base classes
 - transparent oversized payload routing (inline or s3 reference)
+- parallel handlers with bounded polling concurrency
 - error isolation - a failing handler doesn't block the rest of the batch
+- a handler's message is deleted only after the events it emitted are published
 
 eventing-framework lets your services communicate without coupling. publish what happened. subscribe to what matters.
 
@@ -74,7 +76,7 @@ const app = new Application({
     bucket: 'eventing-reference-bucket',
     config: { region: 'us-east-1' },
   },
-  scheduler: { interval: 5_000 },
+  scheduler: { interval: 5_000, concurrency: 1 },
 });
 ```
 
@@ -127,12 +129,32 @@ app.on('OrderPlaced', async (payload) => {
 });
 ```
 
+events emitted outside a handler, from webhooks or scheduled jobs, are fire-and-forget. the framework logs a failed publish and does not retry it.
+
 ### starting and stopping
 
 ```typescript
 await app.start();  // begins polling on the configured interval
-await app.stop();   // stops the scheduler, clears handlers and registrations
+await app.stop();   // stops polling, waits for in-flight work, clears handlers and registrations
 ```
+
+`stop()` waits for in-flight polls, their handlers, and the events those handlers emitted. an idle long poll can hold `stop()` for up to `WaitTimeSeconds`. set your shutdown timeout, such as ecs `stopTimeout`, to cover that wait.
+
+don't await `app.stop()` inside a handler. `stop()` waits for that handler to finish, so the call never resolves.
+
+### concurrency
+
+each poll receives up to `MaxNumberOfMessages` messages (10 at most) and runs their handlers in parallel. `scheduler.concurrency` sets how many polls can run at once. it defaults to 1, and invalid values fall back to 1. at most `concurrency × MaxNumberOfMessages` handlers run at the same time. if `concurrency` polls are already running, the scheduler skips that tick.
+
+- handlers in a batch run in parallel, so the framework doesn't keep message order. use standard queues, not fifo queues.
+- set the queue's `VisibilityTimeout` longer than your slowest handler plus its publishes. otherwise sqs delivers the message again while a handler is still processing it.
+- with long polling (`WaitTimeSeconds: 20`), use a short `interval`. the scheduler still skips ticks while `concurrency` polls are running.
+
+### logging
+
+the framework logs to the console through winston. the default level is `warn`. to change it, set `EVENTING_LOG_LEVEL` to `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. unknown values fall back to `warn`.
+
+at `debug`, the framework logs client configs and event payloads. it redacts credentials and tokens, but logs payloads as they are. avoid `debug` in production if payloads hold personal data.
 
 ## examples
 
@@ -145,15 +167,17 @@ two working examples against localstack, no aws account needed. see [examples](e
 
 ### why sns + sqs + s3
 
-sns handles fan-out to multiple queues. sqs provides at-least-once delivery with visibility timeouts for retry. s3 stores payloads that exceed sns's 256kb message size limit, the framework routes oversized payloads transparently, consumers resolve references without knowing the difference.
+sns handles fan-out to multiple queues. sqs provides at-least-once delivery with visibility timeouts for retry. s3 stores payloads over 240kb. sns allows 256kb per message, and the difference leaves room for the message envelope and attributes. the framework routes oversized payloads transparently, consumers resolve references without knowing the difference.
 
-sns-to-sqs subscriptions must use `RawMessageDelivery: true`.
+sns-to-sqs subscriptions must use `RawMessageDelivery: true`. the framework never deletes a message with no registered handler. add a filter policy on the `EventName` message attribute, so each queue receives only the events its service handles.
 
 the framework does not delete s3 objects after consumption. configure an s3 lifecycle policy on your reference bucket to expire objects after a retention period.
 
 ### why EventPublisher is static
 
 events come from handlers, webhooks, scheduled jobs - anywhere. a static emitter avoids threading an `Application` reference through every layer of your code. `EventPublisher.emit()` fires locally, `register()` catches it and publishes to sns.
+
+every `Application` in a process shares the emitter, and `stop()` resets it. run one `Application` per process.
 
 ### why register() and on() are separate
 
@@ -202,6 +226,7 @@ type ApplicationConfig = {
 
   scheduler?: {
     interval: number
+    concurrency?: number
   }
 }
 ```
