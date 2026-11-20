@@ -9,6 +9,7 @@ class EventPublisher {
   public static emitter = new EventEmitter();
 
   public static emit<EventType extends DomainEvent>(event: EventType) {
+    if (!this.emitter.listenerCount(event.name)) logger.warn(`[-] no publisher registered for event [${event.name}]`);
     this.emitter.emit(event.name, event);
   }
 

@@ -1,7 +1,7 @@
-import { loggerFor } from '../common';
+import { async_store, concurrently, loggerFor } from '../common';
 import { EventAlreadyRegistered, QueueConfigUndefined, SchedulerConfigUndefined, StorageConfigUndefined, StorageReferenceUndefined, TopicConfigUndefined } from '../errors';
 import { MessageParser, ObjectStore, QueueClient, TaskScheduler, TopicClient } from '../services';
-import type { ApplicationConfig, Environment, GenericPayloadType, HandlerType, ParsedMessage } from '../types';
+import type { ApplicationConfig, DispatchType, Environment, GenericPayloadType, HandlerType, ParsedMessage } from '../types';
 import type { DomainEvent } from './domain';
 import { EventPublisher } from './publisher';
 
@@ -68,20 +68,20 @@ class Application<Events extends Record<string, GenericPayloadType>> {
     return { metadata, name, payload };
   }
 
-  private async dispatch(event: DomainEvent): Promise<void> {
+  private async dispatch(event: DomainEvent): DispatchType {
     if (!this.topic) {
       logger.error(`[!] topic client not configured for [${this.name}] application, cannot emit event`);
       throw new TopicConfigUndefined(`topic configs undefined for [${this.name}] application`, { event });
     }
 
-    if (!this.storage) {
-      logger.error(`[!] storage client not configured for [${this.name}] application, cannot emit event with large payload`);
-      throw new StorageConfigUndefined(`storage configs undefined for [${this.name}] application`, { event });
-    }
-
     const { name, payload = {}, metadata } = this.prepare(event);
 
     if (this.topic.oversized(payload)) {
+      if (!this.storage) {
+        logger.error(`[!] storage client not configured for [${this.name}] application, cannot emit event with large payload`);
+        throw new StorageConfigUndefined(`storage configs undefined for [${this.name}] application`, { event });
+      }
+
       logger.info(`[~] oversized payload detected for event [${name}], storing in object store`);
       const pointer = await this.storage.put(name, payload);
 
@@ -99,13 +99,16 @@ class Application<Events extends Record<string, GenericPayloadType>> {
   }
 
   private emit(event: DomainEvent): void {
-    this.dispatch(event).catch((error: Error) => logger.error(`[!] dispatch failed for event [${event.name}]:`, error));
+    const dispatch = this.dispatch(event);
+    dispatch.catch((error: Error) => logger.error(`[!] dispatch failed for event [${event.name}]:`, error));
+
+    async_store.getStore()?.dispatches.add(dispatch);
   }
 
   private async resolve(message: ParsedMessage) {
     const { name, payload, pointer, type } = message;
 
-    if (type === 'INLINE') {
+    if (!pointer && type !== 'REFERENCE') {
       logger.info(`[~] using inline payload for event [${name}]`);
       return payload;
     }
@@ -135,28 +138,31 @@ class Application<Events extends Record<string, GenericPayloadType>> {
 
     logger.info(`[~] processing [${parsed.length}] messages from queue for [${this.name}] application`);
 
-    for (const message of parsed) {
-      try {
-        const payload = await this.resolve(message);
-        const { name } = message;
+    const promises = parsed.map(async (message) => {
+      const payload = await this.resolve(message);
+      const { name } = message;
 
-        const handler = this.handlers.get(name);
-        if (!handler) {
-          logger.warn(`[-] no handler found for event [${name}]`);
-          continue;
-        }
-
-        logger.info(`[~] executing handler for event [${name}]`);
-        await handler(payload);
-
-        logger.info(`[+] executed handler for event [${name}], deleting message from queue`);
-        await this.queue.delete(message);
-      } catch (error) {
-        logger.error(`[!] handler invocation failed for event [${message.name}]`, error);
+      const handler = this.handlers.get(name);
+      if (!handler) {
+        logger.warn(`[-] no handler found for event [${name}]`);
+        return;
       }
-    }
 
-    logger.info(`[+] completed processing messages from queue for [${this.name}] application`);
+      logger.info(`[~] executing handler for event [${name}]`);
+      const dispatches = new Set<DispatchType>();
+
+      await async_store.run({ dispatches }, () => handler(payload));
+      for (const pending of dispatches) await pending;
+
+      logger.info(`[+] executed handler for event [${name}], deleting message from queue`);
+      await this.queue?.delete(message);
+    });
+
+    const { errors } = await concurrently(promises);
+
+    for (const { index, error } of errors) logger.error(`[!] processing failed for event [${parsed[index]?.name}]`, error);
+
+    logger.info(`[+] completed processing [${parsed.length}] messages with [${errors.length}] failures for [${this.name}] application`);
   }
 
   public async start(): Promise<void> {
