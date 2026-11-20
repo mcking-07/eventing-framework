@@ -10,7 +10,7 @@ class TopicClient {
   private readonly params?: Omit<PublishCommandInput, 'TopicArn' | 'Message'>;
   private readonly MAX_PAYLOAD_SIZE = 256 * 1024;
   constructor({ arn, params, config }: TopicConfig) {
-    logger.info(`[~] initializing topic client for [${arn}] with config:`, config);
+    logger.debug(`[~] initializing topic client for [${arn}] with config:`, config);
     this.client = new SNSClient({ ...config });
     this.arn = arn;
     this.params = params;

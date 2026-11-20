@@ -9,7 +9,7 @@ class QueueClient {
   private readonly url: string;
   private readonly params?: Omit<ReceiveMessageCommandInput, 'QueueUrl'>;
   constructor({ url, params, config }: QueueConfig) {
-    logger.info(`[~] initializing queue client for [${url}] with config:`, config);
+    logger.debug(`[~] initializing queue client for [${url}] with config:`, config);
     this.client = new SQSClient({ ...config });
     this.url = url;
     this.params = params;

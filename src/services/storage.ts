@@ -10,7 +10,7 @@ class ObjectStore {
   private readonly client: S3Client;
   private readonly bucket: string;
   constructor({ bucket, config }: StorageConfig) {
-    logger.info(`[~] initializing object store client for bucket [${bucket}] with config:`, config);
+    logger.debug(`[~] initializing object store client for bucket [${bucket}] with config:`, config);
     this.client = new S3Client({ ...config });
     this.bucket = bucket;
   }
