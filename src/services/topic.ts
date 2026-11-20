@@ -8,7 +8,8 @@ class TopicClient {
   private readonly client: SNSClient;
   private readonly arn: string;
   private readonly params?: Omit<PublishCommandInput, 'TopicArn' | 'Message'>;
-  private readonly MAX_PAYLOAD_SIZE = 256 * 1024;
+  private readonly MAX_MESSAGE_SIZE = 256 * 1024;
+  private readonly OVERHEAD = 16 * 1024;
   constructor({ arn, params, config }: TopicConfig) {
     logger.debug(`[~] initializing topic client for [${arn}] with config:`, config);
     this.client = new SNSClient({ ...config });
@@ -17,7 +18,7 @@ class TopicClient {
   }
 
   public oversized(payload: unknown) {
-    return Buffer.byteLength(JSON.stringify(payload), 'utf8') > this.MAX_PAYLOAD_SIZE;
+    return Buffer.byteLength(JSON.stringify(payload), 'utf8') > this.MAX_MESSAGE_SIZE - this.OVERHEAD;
   }
 
   private attributes(records: PreMessageAttributes) {
