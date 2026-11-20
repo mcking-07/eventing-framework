@@ -6,4 +6,9 @@ type StringMap = Record<string, string>;
 
 type UnknownMap = Record<string, unknown>;
 
-export type { GenericPayloadType, ErrorPayload, StringMap, UnknownMap };
+type SettledType<ValueType> = {
+  values: { index: number; value: ValueType }[];
+  errors: { index: number; error: Error }[];
+};
+
+export type { GenericPayloadType, ErrorPayload, SettledType, StringMap, UnknownMap };
