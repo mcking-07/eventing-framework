@@ -7,10 +7,9 @@ flowchart LR
     order[order-service] -->|OrderPlaced<br/>inline + s3 reference| topic-o[order-events]
     topic-o --> inventory[inventory-service]
     topic-o --> notification[notification-service]
-    inventory -->|fails once, retries| topic-o
+    inventory -->|fails once, retries after visibility timeout| inventory
     inventory -->|InventoryReserved| topic-i[inventory-events]
     topic-i --> ship[ship-service]
-    topic-i --> notification
     ship -->|OrderShipped| topic-sh[shipping-events]
     topic-sh --> notification
 ```
@@ -21,7 +20,7 @@ flowchart LR
 npm install && npm run demo
 ```
 
-creates all resources (3 sns topics, 3 sqs queues, 5 subscriptions, shared s3 bucket), runs all 4 services in sequence, cleans up.
+creates all resources (3 sns topics, 3 sqs queues, 4 subscriptions, shared s3 bucket), runs all 4 services in sequence, cleans up.
 
 requires [localstack](https://www.localstack.cloud/)
 

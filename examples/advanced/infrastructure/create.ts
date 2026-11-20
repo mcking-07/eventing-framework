@@ -35,7 +35,7 @@ async function create() {
     Statement: sources.map((s) => ({ Effect: 'Allow', Principal: '*', Action: 'sqs:SendMessage', Resource: arn, Condition: { ArnEquals: { 'aws:SourceArn': s } } })),
   }));
   await fetch(`${INVENTORY_URL}?Action=SetQueueAttributes&Attribute.1.Name=Policy&Attribute.1.Value=${policy(INVENTORY_QARN, [ORDER_ARN])}&Attribute.2.Name=VisibilityTimeout&Attribute.2.Value=3`);
-  await fetch(`${NOTIFICATION_URL}?Action=SetQueueAttributes&Attribute.1.Name=Policy&Attribute.1.Value=${policy(NOTIFICATION_QARN, [ORDER_ARN, INVENTORY_ARN, SHIPPING_ARN])}`);
+  await fetch(`${NOTIFICATION_URL}?Action=SetQueueAttributes&Attribute.1.Name=Policy&Attribute.1.Value=${policy(NOTIFICATION_QARN, [ORDER_ARN, SHIPPING_ARN])}`);
   await fetch(`${SHIPPING_URL}?Action=SetQueueAttributes&Attribute.1.Name=Policy&Attribute.1.Value=${policy(SHIPPING_QARN, [INVENTORY_ARN])}`);
 
   console.log('[infra] creating s3 bucket...');
@@ -44,7 +44,6 @@ async function create() {
   console.log('[infra] subscribing queues to topics...');
   await fetch(`${BASE}/?${sp({ Action: 'Subscribe', TopicArn: ORDER_ARN, Protocol: 'sqs', Endpoint: INVENTORY_QARN, 'Attributes.entry.1.key': 'RawMessageDelivery', 'Attributes.entry.1.value': 'true' })}`);
   await fetch(`${BASE}/?${sp({ Action: 'Subscribe', TopicArn: ORDER_ARN, Protocol: 'sqs', Endpoint: NOTIFICATION_QARN, 'Attributes.entry.1.key': 'RawMessageDelivery', 'Attributes.entry.1.value': 'true' })}`);
-  await fetch(`${BASE}/?${sp({ Action: 'Subscribe', TopicArn: INVENTORY_ARN, Protocol: 'sqs', Endpoint: NOTIFICATION_QARN, 'Attributes.entry.1.key': 'RawMessageDelivery', 'Attributes.entry.1.value': 'true' })}`);
   await fetch(`${BASE}/?${sp({ Action: 'Subscribe', TopicArn: INVENTORY_ARN, Protocol: 'sqs', Endpoint: SHIPPING_QARN, 'Attributes.entry.1.key': 'RawMessageDelivery', 'Attributes.entry.1.value': 'true' })}`);
   await fetch(`${BASE}/?${sp({ Action: 'Subscribe', TopicArn: SHIPPING_ARN, Protocol: 'sqs', Endpoint: NOTIFICATION_QARN, 'Attributes.entry.1.key': 'RawMessageDelivery', 'Attributes.entry.1.value': 'true' })}`);
 
