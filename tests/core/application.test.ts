@@ -191,6 +191,20 @@ describe('Application', () => {
       assert.ok(rejections.notCalled);
     });
 
+    it('should log an error when a publish outside a handler fails', async () => {
+      const error = sandbox.stub(console, 'error');
+      const app = new Application(config);
+      app.register('TestableEvent');
+
+      stubs.sns.rejects(new Error('publish failure'));
+      EventPublisher.emit(new TestableEvent({ key: 'value' }));
+
+      await until(() => error.called);
+      error.restore();
+
+      assert.ok(error.getCalls().some((call) => String(call.args[0]).includes('dispatch failed for event [TestableEvent]')));
+    });
+
     it('should warn when no publisher is registered for the event', () => {
       const warn = sandbox.stub(console, 'warn');
 

@@ -99,9 +99,10 @@ class Application<Events extends Record<string, GenericPayloadType>> {
 
   private emit(event: DomainEvent): void {
     const dispatch = this.dispatch(event);
-    dispatch.catch((error: Error) => logger.error(`[!] dispatch failed for event [${event.name}]:`, error));
+    const store = async_store.getStore();
 
-    async_store.getStore()?.dispatches.add(dispatch);
+    dispatch.catch((error: Error) => (store ? logger.debug : logger.error)(`[!] dispatch failed for event [${event.name}]:`, error));
+    store?.dispatches.add(dispatch);
   }
 
   private async resolve(message: ParsedMessage) {
