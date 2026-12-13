@@ -28,14 +28,14 @@ class TopicClient {
   }
 
   public async publish(message: string, metadata: PreMessageAttributes = {}) {
-    logger.info('[~] publishing message to topic with metadata:', metadata);
+    logger.debug('[~] publishing message to topic with metadata:', metadata);
 
     const command = new PublishCommand({
       ...this.params, Message: message, MessageAttributes: { ...this.params?.MessageAttributes, ...this.attributes(metadata) }, TopicArn: this.arn,
     });
 
     const { MessageId: id } = await this.client.send(command);
-    logger.info(`[+] published message [${id}]`);
+    logger.debug(`[+] published message [${id}]`);
   }
 }
 

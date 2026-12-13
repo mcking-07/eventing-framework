@@ -16,11 +16,11 @@ class QueueClient {
   }
 
   public async receive(): Promise<Message[]> {
-    logger.info('[~] receiving messages from queue');
+    logger.debug('[~] receiving messages from queue');
     const command = new ReceiveMessageCommand({ QueueUrl: this.url, ...this.params });
 
     const { Messages: messages = [] } = await this.client.send(command);
-    logger.info(`[+] received [${messages?.length || 0}] messages`);
+    logger.debug(`[+] received [${messages?.length || 0}] messages`);
 
     return messages;
   }
@@ -28,11 +28,11 @@ class QueueClient {
   public async delete(message: ParsedMessage): Promise<void> {
     const { handle, id } = message;
 
-    logger.info(`[~] deleting message [${id}] from queue`);
+    logger.debug(`[~] deleting message [${id}] from queue`);
     const command = new DeleteMessageCommand({ QueueUrl: this.url, ReceiptHandle: handle });
 
     await this.client.send(command);
-    logger.info(`[+] deleted message [${id}]`);
+    logger.debug(`[+] deleted message [${id}]`);
   }
 }
 

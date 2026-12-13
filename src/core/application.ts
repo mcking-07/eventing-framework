@@ -25,7 +25,7 @@ class Application<Events extends Record<string, GenericPayloadType>> {
     this.name = config.name;
     this.environment = config.environment;
 
-    logger.info(`[~] initializing application [${this.name}] in [${this.environment}] mode`);
+    logger.debug(`[~] initializing application [${this.name}] in [${this.environment}] mode`);
 
     this.topic = config.topic ? new TopicClient(config.topic) : undefined;
     this.queue = config.queue ? new QueueClient(config.queue) : undefined;
@@ -41,21 +41,21 @@ class Application<Events extends Record<string, GenericPayloadType>> {
   public on<PayloadType>(event: string, handler: HandlerType<PayloadType>): void;
   public on<PayloadType>(event: string, handler: HandlerType<PayloadType>): void {
     if (this.handlers.has(event)) {
-      logger.error(`[-] event [${event}] is already registered for consumption in [${this.name}] application`);
+      logger.debug(`[-] event [${event}] is already registered for consumption in [${this.name}] application`);
       throw new EventAlreadyRegistered(`event [${event}] is already registered for consumption in [${this.name}] application`);
     }
 
-    logger.info(`[~] registering event [${event}] for consumption`);
+    logger.debug(`[~] registering event [${event}] for consumption`);
     this.handlers.set(event, handler as HandlerType);
   }
 
   public register(event: string): void {
     if (this.registered.has(event)) {
-      logger.error(`[-] event [${event}] is already registered for publication in [${this.name}] application`);
+      logger.debug(`[-] event [${event}] is already registered for publication in [${this.name}] application`);
       throw new EventAlreadyRegistered(`event [${event}] is already registered for publication in [${this.name}] application`);
     }
 
-    logger.info(`[~] registering event [${event}] for publication`);
+    logger.debug(`[~] registering event [${event}] for publication`);
     EventPublisher.on(event, this.emit.bind(this));
     this.registered.add(event);
   }
@@ -64,13 +64,13 @@ class Application<Events extends Record<string, GenericPayloadType>> {
     const { name, payload: { app = APP_NAME_UNDEFINED, category = CATEGORY_UNDEFINED, ...payload } = {} } = event || {};
     const metadata = { App: app, Category: category, EventName: name };
 
-    logger.info(`[~] preparing event [${name}] for emission`);
+    logger.debug(`[~] preparing event [${name}] for emission`);
     return { metadata, name, payload };
   }
 
   private async dispatch(event: DomainEvent): DispatchType {
     if (!this.topic) {
-      logger.error(`[!] topic client not configured for [${this.name}] application, cannot emit event`);
+      logger.debug(`[!] topic client not configured for [${this.name}] application, cannot emit event`);
       throw new TopicConfigUndefined(`topic configs undefined for [${this.name}] application`, { event });
     }
 
@@ -78,24 +78,24 @@ class Application<Events extends Record<string, GenericPayloadType>> {
 
     if (this.topic.oversized(payload)) {
       if (!this.storage) {
-        logger.error(`[!] storage client not configured for [${this.name}] application, cannot emit event with large payload`);
+        logger.debug(`[!] storage client not configured for [${this.name}] application, cannot emit event with large payload`);
         throw new StorageConfigUndefined(`storage configs undefined for [${this.name}] application`, { event });
       }
 
-      logger.info(`[~] oversized payload detected for event [${name}], storing in object store`);
+      logger.debug(`[~] oversized payload detected for event [${name}], storing in object store`);
       const pointer = await this.storage.put(name, payload);
 
       const message = JSON.stringify({ name, pointer });
       await this.topic.publish(message, { ...metadata, PayloadType: 'REFERENCE' });
 
-      logger.info(`[+] published event [${name}] with payload reference [${pointer}]`);
+      logger.debug(`[+] published event [${name}] with payload reference [${pointer}]`);
       return;
     }
 
     const message = JSON.stringify({ name, payload });
     await this.topic.publish(message, { ...metadata, PayloadType: 'INLINE' });
 
-    logger.info(`[+] published event [${name}] with inline payload`);
+    logger.debug(`[+] published event [${name}] with inline payload`);
   }
 
   private emit(event: DomainEvent): void {
@@ -109,34 +109,34 @@ class Application<Events extends Record<string, GenericPayloadType>> {
     const { name, payload, pointer, type } = message;
 
     if (!pointer && type !== 'REFERENCE') {
-      logger.info(`[~] using inline payload for event [${name}]`);
+      logger.debug(`[~] using inline payload for event [${name}]`);
       return payload;
     }
 
     if (!this.storage) {
-      logger.error(`[!] storage client not configured for [${this.name}] application, cannot resolve reference`);
+      logger.debug(`[!] storage client not configured for [${this.name}] application, cannot resolve reference`);
       throw new StorageConfigUndefined(`storage configs undefined for [${this.name}] application`);
     }
 
     if (!pointer) {
-      logger.error(`[!] missing storage reference for event [${name}] in message, cannot resolve reference`);
+      logger.debug(`[!] missing storage reference for event [${name}] in message, cannot resolve reference`);
       throw new StorageReferenceUndefined(`storage reference undefined for event [${name}] in message`);
     }
 
-    logger.info(`[~] resolving storage reference [${pointer}] for event [${name}]`);
+    logger.debug(`[~] resolving storage reference [${pointer}] for event [${name}]`);
     return await this.storage.get(pointer);
   }
 
   private async poll(): Promise<void> {
     if (!this.queue) {
-      logger.error(`[!] queue client not configured for [${this.name}] application, cannot poll`);
+      logger.debug(`[!] queue client not configured for [${this.name}] application, cannot poll`);
       throw new QueueConfigUndefined(`queue configs undefined for [${this.name}] application`);
     }
 
     const messages = await this.queue.receive();
     const parsed = this.message.parse(messages);
 
-    logger.info(`[~] processing [${parsed.length}] messages from queue for [${this.name}] application`);
+    logger.debug(`[~] processing [${parsed.length}] messages from queue for [${this.name}] application`);
 
     const promises = parsed.map(async (message) => {
       const payload = await this.resolve(message);
@@ -148,13 +148,13 @@ class Application<Events extends Record<string, GenericPayloadType>> {
         return;
       }
 
-      logger.info(`[~] executing handler for event [${name}]`);
+      logger.debug(`[~] executing handler for event [${name}]`);
       const dispatches = new Set<DispatchType>();
 
       await async_store.run({ dispatches }, () => handler(payload));
       for (const pending of dispatches) await pending;
 
-      logger.info(`[+] executed handler for event [${name}], deleting message from queue`);
+      logger.debug(`[+] executed handler for event [${name}], deleting message from queue`);
       await this.queue?.delete(message);
     });
 
@@ -162,21 +162,21 @@ class Application<Events extends Record<string, GenericPayloadType>> {
 
     for (const { index, error } of errors) logger.error(`[!] processing failed for event [${parsed[index]?.name}]`, error);
 
-    logger.info(`[+] completed processing [${parsed.length}] messages with [${errors.length}] failures for [${this.name}] application`);
+    logger.debug(`[+] completed processing [${parsed.length}] messages with [${errors.length}] failures for [${this.name}] application`);
   }
 
   public async start(): Promise<void> {
     if (!this.scheduler) {
-      logger.error(`[!] scheduler not configured for [${this.name}] application, cannot start`);
+      logger.debug(`[!] scheduler not configured for [${this.name}] application, cannot start`);
       throw new SchedulerConfigUndefined(`scheduler configs undefined for [${this.name}] application`);
     }
 
-    logger.info(`[~] starting application [${this.name}] in [${this.environment}] mode`);
+    logger.debug(`[~] starting application [${this.name}] in [${this.environment}] mode`);
     this.scheduler.schedule(this.name, () => this.poll());
   }
 
   public async stop(): Promise<void> {
-    logger.info(`[~] stopping application [${this.name}]`);
+    logger.debug(`[~] stopping application [${this.name}]`);
 
     await this.scheduler?.stop();
     EventPublisher.reset();

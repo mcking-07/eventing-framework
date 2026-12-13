@@ -17,12 +17,12 @@ class ObjectStore {
 
   public async get(key: string): Promise<StoragePayload> {
     const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
-    logger.info(`[~] fetching object for key [${key}]`);
+    logger.debug(`[~] fetching object for key [${key}]`);
 
     const [error, response] = await safe(async () => this.client.send(command))();
 
     if (error || !response) {
-      logger.error(`[!] failed to fetch object from store for key [${key}] from bucket [${this.bucket}] with ${error?.message || 'unknown error'}`);
+      logger.debug(`[!] failed to fetch object from store for key [${key}] from bucket [${this.bucket}] with ${error?.message || 'unknown error'}`);
       throw new EmptyResponseFromStore(`failed to fetch object from store for key [${key}] from bucket [${this.bucket}]`, { error });
     }
 
@@ -30,22 +30,22 @@ class ObjectStore {
     const payload = await body?.transformToString();
 
     if (!payload) {
-      logger.error(`[!] empty response for key [${key}] from bucket [${this.bucket}]`);
+      logger.debug(`[!] empty response for key [${key}] from bucket [${this.bucket}]`);
       throw new EmptyResponseFromStore(`empty response for key [${key}] from bucket [${this.bucket}]`);
     }
 
-    logger.info(`[+] fetched object for key [${key}]`);
+    logger.debug(`[+] fetched object for key [${key}]`);
     return JSON.parse(payload);
   }
 
   public async put(prefix: string, payload: StoragePayload): Promise<string> {
     const key = `${prefix.toLowerCase()}/${uuid()}`;
-    logger.info(`[~] storing object for key [${key}]`);
+    logger.debug(`[~] storing object for key [${key}]`);
 
     const command = new PutObjectCommand({ Body: JSON.stringify(payload), Bucket: this.bucket, ContentType: 'application/json', Key: key });
     await this.client.send(command);
 
-    logger.info(`[+] stored object for key [${key}]`);
+    logger.debug(`[+] stored object for key [${key}]`);
     return key;
   }
 }

@@ -12,7 +12,7 @@ class TaskScheduler {
     this.inflight = new Set<ExecutionType>();
     this.interval = interval;
     this.concurrency = concurrency > 0 ? concurrency : 1;
-    logger.info(`[~] initializing task scheduler with interval [${this.interval}] ms and concurrency [${this.concurrency}]`);
+    logger.debug(`[~] initializing task scheduler with interval [${this.interval}] ms and concurrency [${this.concurrency}]`);
   }
 
   private execute(task: TaskType): void {
@@ -26,12 +26,12 @@ class TaskScheduler {
   }
 
   public schedule(name: string, task: TaskType): void {
-    logger.info(`[~] scheduling task [${name}] to run every [${this.interval}] ms`);
+    logger.debug(`[~] scheduling task [${name}] to run every [${this.interval}] ms`);
     this.timer = setInterval(() => this.execute(task), this.interval);
   }
 
   public async stop(): Promise<void> {
-    logger.info('[~] stopping any scheduled tasks');
+    logger.debug('[~] stopping any scheduled tasks');
     if (this.timer) clearInterval(this.timer);
 
     await concurrently(this.inflight);
