@@ -152,9 +152,15 @@ each poll receives up to `MaxNumberOfMessages` messages (10 at most) and runs th
 
 ### logging
 
-the framework logs to the console through winston. the default level is `warn`. to change it, set `EVENTING_LOG_LEVEL` to `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. unknown values fall back to `warn`.
+the framework logs to the console. the default level is `warn`. to change it, set `EVENTING_LOG_LEVEL` to `error`, `warn`, or `debug`. unknown values fall back to `warn`. `error` and `warn` lines go to stderr. `debug` lines go to stdout.
 
-at `debug`, the framework logs client configs and event payloads. it redacts credentials and tokens, but logs payloads as they are. avoid `debug` in production if payloads hold personal data.
+- `error` - failures the framework catches and does not throw to you: failed handlers, failed polls, and failed publishes from outside a handler.
+- `warn` - messages and events the framework skips: invalid message bodies, messages with no handler, and events with no publisher.
+- `debug` - every step, with message ids, storage keys, client configs, and payloads.
+
+to use your own logger, pass it as `logger` in the application config. any object with `error`, `warn`, and `debug` methods works, including `console`. your logger receives every call, and its own level decides what it writes. `EVENTING_LOG_LEVEL` does not apply to it. each call passes the message, and the data object when there is one. the data object carries the same redactions as the console output. errors arrive as `Error` objects.
+
+at `debug`, the framework logs client configs and event payloads. it redacts `accessKeyId`, `secretAccessKey`, `sessionToken`, `httpAgent`, `httpsAgent`, and `logger` values, and logs everything else as it is. avoid `debug` in production if payloads hold personal data.
 
 ## examples
 
@@ -227,6 +233,12 @@ type ApplicationConfig = {
   scheduler?: {
     interval: number
     concurrency?: number
+  }
+
+  logger?: {
+    error: (message: string, meta?: unknown) => void
+    warn: (message: string, meta?: unknown) => void
+    debug: (message: string, meta?: unknown) => void
   }
 }
 ```
