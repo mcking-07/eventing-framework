@@ -1,10 +1,8 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { v7 as uuid } from 'uuid';
-import { loggerFor, safe } from '../common';
+import { logger, safe } from '../common';
 import { EmptyResponseFromStore } from '../errors';
 import type { StorageConfig, StoragePayload } from '../types';
-
-const logger = loggerFor(import.meta.url);
 
 class ObjectStore {
   private readonly client: S3Client;

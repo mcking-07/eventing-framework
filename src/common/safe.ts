@@ -1,7 +1,5 @@
 import { safe as wrapper } from 'safe-wrapper';
-import { loggerFor } from './logger';
-
-const logger = loggerFor(import.meta.url);
+import { logger } from './logger';
 
 const { env: { NODE_ENV } = {} } = process;
 

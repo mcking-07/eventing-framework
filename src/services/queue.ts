@@ -1,8 +1,6 @@
 import { DeleteMessageCommand, type Message, ReceiveMessageCommand, type ReceiveMessageCommandInput, SQSClient } from '@aws-sdk/client-sqs';
-import { loggerFor } from '../common';
+import { logger } from '../common';
 import type { ParsedMessage, QueueConfig } from '../types';
-
-const logger = loggerFor(import.meta.url);
 
 class QueueClient {
   private readonly client: SQSClient;

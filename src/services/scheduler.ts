@@ -1,7 +1,5 @@
-import { concurrently, loggerFor, safe } from '../common';
+import { concurrently, logger, safe } from '../common';
 import type { ExecutionType, SchedulerConfig, TaskType } from '../types';
-
-const logger = loggerFor(import.meta.url);
 
 class TaskScheduler {
   private timer?: ReturnType<typeof setInterval>;

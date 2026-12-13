@@ -192,13 +192,13 @@ describe('Application', () => {
     });
 
     it('should warn when no publisher is registered for the event', () => {
-      const write = sandbox.stub(process.stdout, 'write');
+      const warn = sandbox.stub(console, 'warn');
 
       EventPublisher.emit(new TestableEvent({ key: 'value' }));
-      write.restore();
+      warn.restore();
 
       assert.strictEqual(stubs.sns.callCount, 0);
-      assert.ok(write.getCalls().some((call) => String(call.args[0]).includes('no publisher registered for event [TestableEvent]')));
+      assert.ok(warn.getCalls().some((call) => String(call.args[0]).includes('no publisher registered for event [TestableEvent]')));
     });
 
     it('should not publish when topic is not configured', () => {

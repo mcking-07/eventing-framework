@@ -1,4 +1,4 @@
-import type { GenericPayloadType, UnknownMap } from './common';
+import type { GenericPayloadType, LoggerType, UnknownMap } from './common';
 import type { QueueConfig, SchedulerConfig, StorageConfig, TopicConfig } from './services';
 
 type Environment = 'development' | 'production' | 'staging';
@@ -10,6 +10,7 @@ type ApplicationConfig = {
   queue?: QueueConfig;
   storage?: StorageConfig;
   scheduler?: SchedulerConfig;
+  logger?: LoggerType;
 };
 
 type DomainEventMetaData = {

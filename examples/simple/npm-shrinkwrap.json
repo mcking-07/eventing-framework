@@ -16,28 +16,28 @@
       }
     },
     "../..": {
-      "version": "0.0.0",
+      "name": "eventing-framework",
+      "version": "1.0.0",
       "license": "MIT",
       "dependencies": {
-        "@aws-sdk/client-s3": "3.1053.0",
-        "@aws-sdk/client-sns": "3.1053.0",
-        "@aws-sdk/client-sqs": "3.1053.0",
-        "safe-wrapper": "4.2.0",
-        "uuid": "14.0.0",
-        "winston": "3.19.0"
+        "@aws-sdk/client-s3": "^3.1053.0",
+        "@aws-sdk/client-sns": "^3.1053.0",
+        "@aws-sdk/client-sqs": "^3.1053.0",
+        "safe-wrapper": "^4.2.0",
+        "uuid": "^14.0.0"
       },
       "devDependencies": {
         "@eslint/js": "10.0.1",
-        "@types/node": "25.9.1",
-        "@types/sinon": "21.0.1",
-        "eslint": "10.4.0",
-        "globals": "17.6.0",
+        "@types/node": "25.9.9",
+        "@types/sinon": "22.0.2",
+        "eslint": "10.15.0",
+        "globals": "17.14.0",
         "jiti": "2.7.0",
-        "sinon": "22.0.0",
+        "sinon": "22.1.0",
         "tsup": "8.5.1",
-        "tsx": "4.22.3",
+        "tsx": "4.23.15",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.59.4"
+        "typescript-eslint": "8.73.0"
       },
       "engines": {
         "node": ">=20"

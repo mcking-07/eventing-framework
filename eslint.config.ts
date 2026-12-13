@@ -77,6 +77,13 @@ const config = [
     },
   },
   {
+    files: ['src/common/logger.ts'],
+
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
     files: ['tests/**/*.ts'],
 
     languageOptions: {

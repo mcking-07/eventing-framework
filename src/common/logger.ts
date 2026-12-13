@@ -1,23 +1,41 @@
-import { sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { type Logger, config, createLogger, format, transports } from 'winston';
+import type { LoggerLevelType, LoggerType } from '../types';
 
-const { combine, colorize, uncolorize, label, printf, splat, timestamp } = format;
-const { Console } = transports;
+const levels: LoggerLevelType[] = ['error', 'warn', 'debug'];
+const threshold = levels.find((level) => level === process.env.EVENTING_LOG_LEVEL?.toLowerCase()) ?? 'warn';
 
-const colors = process.env.NODE_ENV !== 'production';
-const default_level = Object.keys(config.npm.levels).find((level) => level === process.env.EVENTING_LOG_LEVEL?.toLowerCase()) ?? 'warn';
-
-const sensitive = new Set(['credentials', 'accesskeyid', 'secretaccesskey', 'sessiontoken', 'token', 'apikey']);
+const sensitive = new Set(['accesskeyid', 'secretaccesskey', 'sessiontoken', 'httpagent', 'httpsagent', 'logger']);
 const redact = (key: string, value: unknown) => (sensitive.has(key.toLowerCase()) ? '[redacted]' : value);
 
-const formatter = printf(({ timestamp, label, level, message, ...meta }) => `[${timestamp}] [${label}] [${level}]: ${message} ${Object.keys(meta).length ? JSON.stringify(meta, redact) : ''}`);
-
-const loggerFor = (filename: string, level: string = default_level): Logger => {
-  const path = fileURLToPath(filename).split(sep).slice(-3).join(sep);
-  const format = combine(label({ label: path }), timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), splat(), colors ? colorize() : uncolorize(), formatter);
-
-  return createLogger({ format, level, transports: [new Console({ format })] });
+const redacted = (meta: unknown) => {
+  if (meta === undefined || meta instanceof Error) return meta;
+  return JSON.parse(JSON.stringify(meta, redact));
 };
 
-export { loggerFor };
+const state: { instance?: LoggerType } = {};
+
+const log = (level: LoggerLevelType) => (message: string, meta?: unknown) => {
+  const { instance } = state;
+
+  if (instance) {
+    const value = redacted(meta);
+    return value === undefined ? instance[level](message) : instance[level](message, value);
+  }
+
+  if (levels.indexOf(level) > levels.indexOf(threshold)) return;
+
+  const value = redacted(meta);
+  const line = `[${new Date().toISOString()}] [eventing] [${level}]: ${message} ${value instanceof Error ? value.stack : JSON.stringify(value) ?? ''}`;
+
+  console[level](line);
+};
+
+const logger = {
+  error: log('error'),
+  warn: log('warn'),
+  debug: log('debug'),
+  set: (instance?: LoggerType) => {
+    state.instance = instance;
+  },
+};
+
+export { logger };

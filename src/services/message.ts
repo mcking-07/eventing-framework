@@ -1,8 +1,6 @@
 import type { Message } from '@aws-sdk/client-sqs';
 import type { ParsedMessage } from '../types';
-import { loggerFor, safe } from '../common';
-
-const logger = loggerFor(import.meta.url);
+import { logger, safe } from '../common';
 
 class MessageParser {
   public parse(messages: Message[] = []): ParsedMessage[] {

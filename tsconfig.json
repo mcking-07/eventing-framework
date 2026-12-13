@@ -3,6 +3,7 @@
     // language target and environment
     "target": "esnext",
     "lib": ["esnext"],
+    "types": ["node"],
     "module": "preserve",
     "moduleDetection": "force",
 

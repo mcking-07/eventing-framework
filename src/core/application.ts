@@ -1,11 +1,9 @@
-import { async_store, concurrently, loggerFor } from '../common';
+import { async_store, concurrently, logger } from '../common';
 import { EventAlreadyRegistered, QueueConfigUndefined, SchedulerConfigUndefined, StorageConfigUndefined, StorageReferenceUndefined, TopicConfigUndefined } from '../errors';
 import { MessageParser, ObjectStore, QueueClient, TaskScheduler, TopicClient } from '../services';
 import type { ApplicationConfig, DispatchType, Environment, GenericPayloadType, HandlerType, ParsedMessage } from '../types';
 import type { DomainEvent } from './domain';
 import { EventPublisher } from './publisher';
-
-const logger = loggerFor(import.meta.url);
 
 const APP_NAME_UNDEFINED = 'APP_NAME_UNDEFINED';
 const CATEGORY_UNDEFINED = 'CATEGORY_UNDEFINED';
@@ -25,6 +23,7 @@ class Application<Events extends Record<string, GenericPayloadType>> {
     this.name = config.name;
     this.environment = config.environment;
 
+    logger.set(config.logger);
     logger.debug(`[~] initializing application [${this.name}] in [${this.environment}] mode`);
 
     this.topic = config.topic ? new TopicClient(config.topic) : undefined;

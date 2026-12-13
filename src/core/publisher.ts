@@ -1,9 +1,7 @@
 import EventEmitter from 'node:events';
-import { loggerFor } from '../common';
+import { logger } from '../common';
 import type { DomainEvent } from './domain';
 import type { EventHandler } from '../types';
-
-const logger = loggerFor(import.meta.url);
 
 class EventPublisher {
   public static emitter = new EventEmitter();

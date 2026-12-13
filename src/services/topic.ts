@@ -1,8 +1,6 @@
 import { PublishCommand, type PublishCommandInput, SNSClient } from '@aws-sdk/client-sns';
-import { loggerFor } from '../common';
+import { logger } from '../common';
 import type { MessageAttributes, PreMessageAttributes, TopicConfig } from '../types';
-
-const logger = loggerFor(import.meta.url);
 
 class TopicClient {
   private readonly client: SNSClient;

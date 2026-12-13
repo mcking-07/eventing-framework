@@ -55,8 +55,7 @@
     "@aws-sdk/client-sns": "^3.1053.0",
     "@aws-sdk/client-sqs": "^3.1053.0",
     "safe-wrapper": "^4.2.0",
-    "uuid": "^14.0.0",
-    "winston": "^3.19.0"
+    "uuid": "^14.0.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
